@@ -221,3 +221,6 @@ __marimo__/
 
 # !!!! should not upload CSV to GIT
 *.csv
+
+# Local data archive
+archive/

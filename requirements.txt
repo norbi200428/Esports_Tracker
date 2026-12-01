@@ -1,1 +1,5 @@
-# Python 3.14.5
+joblib
+pandas
+plotly
+scikit-learn
+streamlit

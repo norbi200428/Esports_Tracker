@@ -1,139 +1,101 @@
-# CT_Project
+# Esports Tracker
 
-A lightweight Python project for tracking esports match performance using a CSV-backed data store. The project currently focuses on Valorant-style match records, with synthetic data generation, basic CRUD-style logic, and a CLI menu for viewing and managing match stats.
+A Python project for exploring Valorant esports data, managing synthetic player match records, and training/predicting match outcomes.
 
-## Project goal
+The repository combines:
 
-This project is designed to help track individual player match history and summarize performance through simple metrics such as:
+- a CSV-backed match tracking CLI;
+- a Streamlit analytics dashboard for VCT data;
+- processed VCT datasets for map, agent, team, and match analysis;
+- a Jupyter notebook for cleaning raw VCT data;
+- a saved logistic regression model for match prediction.
 
-- K/D ratio
-- K/D/A ratio
-- ADR (average damage per round)
-- Headshot percentage
-- Win/loss record and win rate
+## Features
 
-It is a small data-focused project intended to practice Python file handling, CSV processing, data validation, and console application design.
+### Match tracking CLI
 
-## Current status
+`main.py` provides an interactive menu with two areas:
 
-The project is in an early but working state. The main pieces implemented so far are:
+- **CRUD operations**
+  - View all matches
+  - View career statistics for a player
+  - Create a match
+  - Update a match's map, agent, and combat statistics
+  - Delete a match after confirmation
+- **Search and sort**
+  - Search by player ID, map, agent, or result
+  - Sort by player ID, map, rounds won, or rounds lost
+  - Choose ascending or descending sorting
 
-- Synthetic match data generation
-- Loading and saving records to `matches.csv`
-- Viewing all matches in a compact formatted table
-- Viewing a specific player's career summary
-- Creating a new match record with validation checks
+The CLI stores records in `matches.csv` and recalculates match totals and player metrics through `crud.py`.
 
-Planned or incomplete areas include:
+### VCT analytics dashboard
 
-- Full update flow for editing existing records
-- Full delete flow with confirmation handling
-- More advanced analytics and reporting
+`app.py` launches a Streamlit dashboard that visualizes processed VCT data:
 
-## Repository structure
+- map play counts and attacker/defender win percentages;
+- agent pick rates, with map filtering;
+- team agent compositions.
+
+The dashboard filters by year and tournament and uses:
+
+- `data/processed/clean_maps_stats.csv`
+- `data/processed/clean_agents_pick_rates.csv`
+- `data/processed/clean_teams_agents.csv`
+
+### Data cleaning and match prediction
+
+`notebook/01_data_cleaning.ipynb` combines yearly raw VCT datasets, cleans percentage columns, removes aggregate map rows, maps team names, and exports cleaned CSV files to `data/processed/`.
+
+The processed `vct_ml_ready.csv` dataset contains Elo, form, head-to-head, and player-stat advantage features. `src/model.py` loads the saved pipeline from `models/logreg_all_features.joblib` and predicts:
+
+- Team A or Team B as the winner;
+- Team A's win probability.
+
+The model is a logistic regression pipeline trained with median imputation and feature scaling.
+
+## Project structure
 
 ```text
-CT_Project/
-├── generate_data.py   # creates a sample dataset in matches.csv
-├── crud.py            # CSV CRUD helpers and match metrics logic
-├── main.py            # interactive CLI entry point
-├── matches.csv        # generated match data
-├── requirements.txt   # project environment notes
-├── README.md          # project documentation
-├── .venv              # local virtual environment
-└── .gitignore
-```
-
-## Data model
-
-The generated CSV uses the following columns:
-
-- `match_id`
-- `player_id`
-- `map_name`
-- `character`
-- `result`
-- `rounds_won`
-- `rounds_lost`
-- `total_rounds`
-- `kills`
-- `deaths`
-- `assists`
-- `headshots`
-- `damage`
-
-## Supported maps and agents
-
-The app validates against a fixed set of Valorant-inspired values:
-
-Maps:
-
-- Abyss
-- Ascent
-- Haven
-- Lotus
-- Split
-- Summit
-
-Agents:
-
-- Astra
-- Breach
-- Brimstone
-- Chamber
-- Clove
-- Cypher
-- Deadlock
-- Fade
-- Gekko
-- Harbor
-- Iso
-- Jett
-- KAY/O
-- Killjoy
-- Neon
-- Omen
-- Phoenix
-- Raze
-- Reyna
-- Sage
-- Skye
-- Sova
-- Tejo
-- Veto
-- Viper
-- Vyse
-- Waylay
-- Yoru
-
-## Python environment
-
-This repository uses a local Python virtual environment in `.venv`.
-
-In PowerShell, activate it with:
-
-```powershell
-.\.venv\Scripts\Activate.ps1
-```
-
-Then check the Python version:
-
-```powershell
-python --version
-```
-
-To leave the environment:
-
-```powershell
-deactivate
+Esports_Tracker/
+├── app.py                              # Streamlit VCT dashboard
+├── main.py                             # Interactive match tracking CLI
+├── crud.py                             # CSV persistence and match/player utilities
+├── generate_data.py                    # Generates synthetic match records
+├── matches.csv                         # Synthetic CSV match database
+├── requirements.txt                    # Current environment information
+├── data/
+│   ├── raw/                            # Raw VCT data organized by year
+│   └── processed/
+│       ├── clean_maps_stats.csv
+│       ├── clean_agents_pick_rates.csv
+│       ├── clean_teams_agents.csv
+│       └── vct_ml_ready.csv
+├── models/
+│   └── logreg_all_features.joblib     # Trained match prediction pipeline
+├── notebook/
+│   └── 01_data_cleaning.ipynb
+└── src/
+    └── model.py                        # Model loading and prediction helpers
 ```
 
 ## Setup
 
-1. Open a terminal in the project root.
-2. Activate the virtual environment.
-3. Ensure Python is available.
-4. Run the generator to create sample data if `matches.csv` is missing or needs to be refreshed.
+Create and activate a virtual environment:
+
+```powershell
+python -m venv .venv
+.\.venv\Scripts\Activate.ps1
+```
+
+Install the packages used by the dashboard and prediction module:
+
+```powershell
+python -m pip install --upgrade pip
+python -m pip install -r requirements.txt
+```
+
+Run all commands from the repository root so relative paths to `matches.csv` and `data/` work correctly.
 
 ## Usage
 
@@ -143,43 +105,80 @@ deactivate
 python generate_data.py
 ```
 
-This creates a CSV file named `matches.csv` with 100 generated match records.
+This replaces `matches.csv` with 100 synthetic match records.
 
-### Run the CLI
+### Run the match tracking CLI
 
 ```powershell
 python main.py
 ```
 
-The CLI menu includes:
+The top-level menu provides CRUD operations, search/sort operations, and an exit option.
 
-1. View all matches
-2. View a player's career stats
-3. Log a new match
-4. Edit a match record
-5. Delete a match
-6. Exit
-
-## Example flow
+### Run the VCT dashboard
 
 ```powershell
-.\.venv\Scripts\Activate.ps1
-python generate_data.py
-python main.py
+streamlit run app.py
 ```
+
+Streamlit will open the dashboard in a local browser window. Use the sidebar to select a year and tournament, then switch between the map, agent, and team tabs.
+
+### Use the trained prediction helper
+
+```python
+from src.model import load_predictor, predict_match
+
+predictor = load_predictor()
+winner, team_a_probability = predict_match({
+    "Elo_Diff": 10,
+    "Form_Diff": 0.2,
+    "H2H_Diff": 1,
+    "ACS_Advantage": 5,
+    "Rating_Advantage": 0.1,
+    "ADR_Advantage": 3,
+    "KAST_Advantage": 2,
+    "HS_Advantage": 1,
+    "FK_Diff_Advantage": 1,
+}, predictor)
+```
+
+`match_features` must contain the feature names saved with the model. Missing values are handled by the pipeline.
+
+## Match data model
+
+`matches.csv` contains:
+
+| Field | Description |
+|---|---|
+| `match_id` | Unique synthetic match ID |
+| `player_id` | Player identifier |
+| `map_name` | Valorant map |
+| `character` | Agent name |
+| `result` | `Win` or `Lose` |
+| `rounds_won` | Rounds won by the player/team |
+| `rounds_lost` | Rounds lost |
+| `total_rounds` | Sum of rounds won and lost |
+| `kills` | Elimination count |
+| `deaths` | Death count |
+| `assists` | Assist count |
+| `headshots` | Headshot count |
+| `damage` | Total damage dealt |
+
+Match validation accepts regulation scores (`13-X`, with X <= 11) and overtime scores with a two-round winning margin. CSV updates and deletes are persisted immediately.
+
+## Raw and processed VCT data
+
+Raw VCT data is organized under `data/raw/vct_YYYY/` and includes match, ID, player, and agent-related CSV files. The cleaning notebook exports three consolidated datasets:
+
+- map statistics;
+- agent pick rates;
+- team-picked agents.
+
+It also creates `vct_ml_ready.csv`, which combines match-level features for modeling.
 
 ## Notes
 
-- The project uses the Python standard library only (`csv`, `os`, and `random`), so there are no external dependencies beyond Python itself.
-- `matches.csv` is the main persistence layer at this stage.
-- The generated records are synthetic and intended for testing, learning, and dashboard-style analysis.
-
-## Future improvements
-
-A likely next step for this project would be to expand the CLI into a more complete tracker with:
-
-- export to CSV or JSON
-- a simple dashboard or charting view
-- database-backed storage instead of a flat CSV file
-
-This README reflects the current project state and may be expanded as the app grows.
+- Most CSV files are ignored by Git through `*.csv` in `.gitignore`; tracked datasets may not be reproduced by a fresh clone unless they are supplied separately.
+- `matches.csv` is synthetic and intended for testing the CLI.
+- The dashboard reads CSV files from `data/processed/`; run or restore the cleaning notebook/exported files before starting it.
+- The saved model and processed ML data should be used for experimentation rather than as a guarantee of match outcomes.

@@ -318,7 +318,7 @@ def main():
         print("2. [Assignment 2] Search/Sort")
         print("3. [Exit] Quit the Application")
         print("=" * 32)
-        choice = input("Select an option (1-2): ").strip()
+        choice = input("Select an option (1-3): ").strip()
         if choice == "1":
             handle_crud_menu(matches)
         elif choice == "2":
