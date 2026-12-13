@@ -35,7 +35,8 @@ The CLI stores records in `matches.csv` and recalculates match totals and player
 
 - map play counts and attacker/defender win percentages;
 - agent pick rates, with map filtering;
-- team agent compositions.
+- team agent compositions;
+- a match predictor: pick two teams and a format (Bo1/Bo3/Bo5) to see each team's win probability, plus a table of current team ratings.
 
 The dashboard filters by year and tournament and uses:
 
@@ -125,7 +126,7 @@ The top-level menu provides CRUD operations, search/sort operations, and an exit
 streamlit run app.py
 ```
 
-Streamlit will open the dashboard in a local browser window. Use the sidebar to select a year and tournament, then switch between the map, agent, and team tabs.
+Streamlit will open the dashboard in a local browser window. Use the sidebar to select a year and tournament, then switch between the map, agent, and team tabs. The Match Predictor tab uses `models/map_elo.joblib` (included in the repository); the year and tournament filters do not affect it.
 
 ### Train the prediction model
 

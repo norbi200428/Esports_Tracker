@@ -36,6 +36,25 @@ def match_features(team_a, team_b, best_of, predictor_dict, season=None):
     return {'Series_Logit': series_logit(diff, best_of)}
 
 
+def team_ratings(predictor_dict, season=None, active_since=None):
+    """
+    Returns a DataFrame of teams with their current rating and last season played,
+    highest rated first. `active_since` keeps only teams that played in or after that season.
+    """
+    if season is None:
+        season = predictor_dict['trained_through_season']
+    elo = MapElo(**predictor_dict['elo_params'])
+    elo.ratings, elo.last_season = predictor_dict['ratings'], predictor_dict['last_season']
+    df = pd.DataFrame({
+        'Team': list(elo.ratings),
+        'Rating': [elo.rating(t, season) for t in elo.ratings],
+        'Last Season': [elo.last_season.get(t) for t in elo.ratings],
+    })
+    if active_since is not None:
+        df = df[df['Last Season'] >= active_since]
+    return df.sort_values('Rating', ascending=False).reset_index(drop=True)
+
+
 def predict_match(match_features, predictor_dict):
     """
     Takes a dictionary of match features and the loaded predictor dictionary,
