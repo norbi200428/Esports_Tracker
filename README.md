@@ -47,12 +47,14 @@ The dashboard filters by year and tournament and uses:
 
 `notebook/01_data_cleaning.ipynb` combines yearly raw VCT datasets, cleans percentage columns, removes aggregate map rows, maps team names, and exports cleaned CSV files to `data/processed/`.
 
-The processed `vct_ml_ready.csv` dataset contains Elo, form, head-to-head, and player-stat advantage features. `src/model.py` loads the saved pipeline from `models/logreg_all_features.joblib` and predicts:
+`src/elo.py` builds map-level Elo ratings from the raw match and map scores. Ratings are updated after every map, scaled by the round margin, and pulled halfway back to the mean at the start of each season. Series are processed in vlr.gg match-ID order, because the raw `scores.csv` files list each season in reverse chronological order.
+
+`src/train_model.py` turns the rating gap and series format (Bo1/Bo3/Bo5) into a series win probability, calibrates it with logistic regression on the 2023+ seasons, and saves the model with the current team ratings to `models/map_elo.joblib`. On the held-out 2025-2026 seasons (1,120 top-tier series) it predicts the winner 61.5% of the time, with log-loss 0.657.
+
+`src/model.py` loads that model and predicts:
 
 - Team A or Team B as the winner;
 - Team A's win probability.
-
-The model is a logistic regression pipeline trained with median imputation and feature scaling.
 
 ## Project structure
 
@@ -65,17 +67,19 @@ Esports_Tracker/
 ├── matches.csv                         # Synthetic CSV match database
 ├── requirements.txt                    # Current environment information
 ├── data/
-│   ├── raw/                            # Raw VCT data organized by year
+│   ├── raw/                            # Raw VCT data by year (Kaggle, see below)
 │   └── processed/
 │       ├── clean_maps_stats.csv
 │       ├── clean_agents_pick_rates.csv
 │       ├── clean_teams_agents.csv
 │       └── vct_ml_ready.csv
 ├── models/
-│   └── logreg_all_features.joblib     # Trained match prediction pipeline
+│   └── map_elo.joblib                  # Trained model and current team ratings
 ├── notebook/
 │   └── 01_data_cleaning.ipynb
 └── src/
+    ├── elo.py                          # Map-level Elo ratings from raw data
+    ├── train_model.py                  # Builds ratings, evaluates and saves the model
     └── model.py                        # Model loading and prediction helpers
 ```
 
@@ -123,26 +127,23 @@ streamlit run app.py
 
 Streamlit will open the dashboard in a local browser window. Use the sidebar to select a year and tournament, then switch between the map, agent, and team tabs.
 
-### Use the trained prediction helper
+### Train the prediction model
 
-```python
-from src.model import load_predictor, predict_match
-
-predictor = load_predictor()
-winner, team_a_probability = predict_match({
-    "Elo_Diff": 10,
-    "Form_Diff": 0.2,
-    "H2H_Diff": 1,
-    "ACS_Advantage": 5,
-    "Rating_Advantage": 0.1,
-    "ADR_Advantage": 3,
-    "KAST_Advantage": 2,
-    "HS_Advantage": 1,
-    "FK_Diff_Advantage": 1,
-}, predictor)
+```powershell
+python src/train_model.py
 ```
 
-`match_features` must contain the feature names saved with the model. Missing values are handled by the pipeline.
+This needs the raw data in `data/raw/` and prints the held-out accuracy before saving `models/map_elo.joblib`.
+
+### Predict a match
+
+```python
+from src.model import predict_teams
+
+winner, team_a_probability = predict_teams("Sentinels", "LOUD", best_of=3)
+```
+
+Team names must match the dataset (case-insensitive); unknown teams get the starting rating. To reuse a loaded model, call `load_predictor()`, `match_features(...)` and `predict_match(...)` directly.
 
 ## Match data model
 
@@ -168,13 +169,13 @@ Match validation accepts regulation scores (`13-X`, with X <= 11) and overtime s
 
 ## Raw and processed VCT data
 
-Raw VCT data is organized under `data/raw/vct_YYYY/` and includes match, ID, player, and agent-related CSV files. The cleaning notebook exports three consolidated datasets:
+Raw VCT data comes from the Kaggle dataset [Valorant Champion Tour 2021-2026 Data](https://www.kaggle.com/datasets/ryanluong1/valorant-champion-tour-2021-2023-data). Extract it so that `data/raw/vct_YYYY/` and `data/raw/all_ids/` exist; it includes match, ID, player, and agent-related CSV files. The cleaning notebook exports three consolidated datasets:
 
 - map statistics;
 - agent pick rates;
 - team-picked agents.
 
-It also creates `vct_ml_ready.csv`, which combines match-level features for modeling.
+`vct_ml_ready.csv` holds the earlier model's features. It was built in the raw files' reverse-chronological order, so its Elo, form, and head-to-head values partly use later matches within a season; the current model does not use it.
 
 ## Notes
 
